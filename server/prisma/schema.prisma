@@ -1,0 +1,97 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ── ENUMS ──────────────────────────────────────────────────────────────────
+
+enum Currency {
+  ARS
+  USD
+}
+
+enum PaymentMethodType {
+  cash
+  debit
+  credit
+  bank_account
+}
+
+enum TransactionType {
+  income
+  expense
+}
+
+// ── MODELS ─────────────────────────────────────────────────────────────────
+
+model User {
+  id           String      @id @default(cuid())
+  name         String
+  email        String      @unique
+  passwordHash String
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  portfolios   Portfolio[]
+}
+
+model Portfolio {
+  id             String          @id @default(cuid())
+  name           String
+  description    String?
+  currency       Currency        @default(ARS)
+  userId         String
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  paymentMethods PaymentMethod[]
+  categories     Category[]
+  transactions   Transaction[]
+}
+
+model PaymentMethod {
+  id           String            @id @default(cuid())
+  name         String
+  type         PaymentMethodType
+  balance      Float             @default(0)
+  currency     Currency          @default(ARS)
+  color        String            @default("#6366f1")
+  lastFour     String?
+  portfolioId  String
+  portfolio    Portfolio         @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  transactions Transaction[]
+}
+
+model Category {
+  id           String        @id @default(cuid())
+  name         String
+  isDefault    Boolean       @default(false)
+  portfolioId  String?
+  portfolio    Portfolio?    @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  createdAt    DateTime      @default(now())
+  transactions Transaction[]
+
+  @@unique([name, portfolioId])
+}
+
+model Transaction {
+  id              String          @id @default(cuid())
+  type            TransactionType
+  description     String
+  amount          Float
+  currency        Currency        @default(ARS)
+  date            DateTime
+  portfolioId     String
+  portfolio       Portfolio       @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  paymentMethodId String
+  paymentMethod   PaymentMethod   @relation(fields: [paymentMethodId], references: [id])
+  categoryId      String
+  category        Category        @relation(fields: [categoryId], references: [id])
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+}
